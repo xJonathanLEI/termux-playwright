@@ -1,0 +1,83 @@
+--- a/bin/biome
++++ b/bin/biome
+@@ -1,6 +1,8 @@
+ #!/usr/bin/env node
+ const { platform, arch, env, version, release } = process;
+ const { execSync } = require("child_process");
++const fs = require("fs");
++const path = require("path");
+ 
+ function isMusl() {
+ 	let stderr;
+@@ -36,16 +38,41 @@
+ 	},
+ };
+ 
+-const binPath = env.BIOME_BINARY ||
+-	(platform === "linux" && isMusl()
+-		? PLATFORMS?.["linux-musl"]?.[arch]
+-		: PLATFORMS?.[platform]?.[arch]
+-	);
++function findPathBinary(binName) {
++	const pathEntries = (env.PATH ?? "").split(path.delimiter);
++
++	for (const pathEntry of pathEntries) {
++		const candidate = path.join(pathEntry, binName);
++
++		if (candidate.includes(`${path.sep}node_modules${path.sep}.bin${path.sep}`)) {
++			continue;
++		}
++
++		try {
++			fs.accessSync(candidate, fs.constants.X_OK);
++			return candidate;
++		} catch {
++			continue;
++		}
++	}
++
++	return null;
++}
++
++const isAndroid = platform === "android";
++
++const binPath = isAndroid
++	? findPathBinary("biome")
++	: env.BIOME_BINARY ||
++		(platform === "linux" && isMusl()
++			? PLATFORMS?.["linux-musl"]?.[arch]
++			: PLATFORMS?.[platform]?.[arch]
++		);
+ 
+ if (binPath) {
+ 	const packageManager = detectPackageManager();
+ 	const result = require("child_process").spawnSync(
+-		require.resolve(binPath),
++		isAndroid ? binPath : require.resolve(binPath),
+ 		process.argv.slice(2),
+ 		{
+ 			shell: false,
+@@ -62,6 +89,11 @@
+ 	);
+ 
+ 	if (result.error) {
++		if (isAndroid) {
++			console.error("Failed to start `biome` from PATH.");
++			console.error("Install it from source and ensure it is available in PATH.");
++		}
++
+ 		throw result.error;
+ 	}
+ 
+@@ -72,6 +104,11 @@
+ 			"You can still use the CLI by cloning the biome/tools repo from GitHub, " +
+ 			"and follow the instructions there to build the CLI for your platform.",
+ 	);
++
++	if (isAndroid) {
++		console.error("Install it from source and ensure `biome` is available in PATH.");
++	}
++
+ 	process.exitCode = 1;
+ }
+ 

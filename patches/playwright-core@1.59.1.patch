@@ -1,0 +1,53 @@
+diff --git a/lib/server/utils/hostPlatform.js b/lib/server/utils/hostPlatform.js
+index 0255beb..5d088b2 100644
+--- a/lib/server/utils/hostPlatform.js
++++ b/lib/server/utils/hostPlatform.js
+@@ -60,6 +60,11 @@ function calculatePlatform() {
+     }
+     return { hostPlatform: macVersion, isOfficiallySupportedPlatform: true };
+   }
++  if (platform === "android") {
++    if (!["x64", "arm64"].includes(import_os.default.arch()))
++      return { hostPlatform: "<unknown>", isOfficiallySupportedPlatform: false };
++    return { hostPlatform: "ubuntu24.04-" + import_os.default.arch(), isOfficiallySupportedPlatform: false };
++  }
+   if (platform === "linux") {
+     if (!["x64", "arm64"].includes(import_os.default.arch()))
+       return { hostPlatform: "<unknown>", isOfficiallySupportedPlatform: false };
+diff --git a/lib/serverRegistry.js b/lib/serverRegistry.js
+index fc9b8d9..054584d 100644
+--- a/lib/serverRegistry.js
++++ b/lib/serverRegistry.js
+@@ -140,7 +140,7 @@ async function canConnect(descriptor) {
+   });
+ }
+ const defaultCacheDirectory = (() => {
+-  if (process.platform === "linux")
++  if (process.platform === "linux" || process.platform === "android")
+     return process.env.XDG_CACHE_HOME || import_path.default.join(import_os.default.homedir(), ".cache");
+   if (process.platform === "darwin")
+     return import_path.default.join(import_os.default.homedir(), "Library", "Caches");
+diff --git a/lib/server/registry/index.js b/lib/server/registry/index.js
+index 031d6ae..676b7e7 100644
+--- a/lib/server/registry/index.js
++++ b/lib/server/registry/index.js
+@@ -470,7 +470,7 @@ const DOWNLOAD_PATHS = {
+   }
+ };
+ const defaultCacheDirectory = (() => {
+-  if (process.platform === "linux")
++  if (process.platform === "linux" || process.platform === "android")
+     return process.env.XDG_CACHE_HOME || import_path.default.join(import_os.default.homedir(), ".cache");
+   if (process.platform === "darwin")
+     return import_path.default.join(import_os.default.homedir(), "Library", "Caches");
+@@ -817,7 +817,9 @@ ${(0, import_ascii.wrapInASCIIBox)(prettyMessage, 1)}`);
+       }
+     });
+     const ffmpeg = descriptors.find((d) => d.name === "ffmpeg");
+-    const ffmpegExecutable = findExecutablePath(ffmpeg.dir, "ffmpeg");
++    const ffmpegExecutable = process.platform === "android"
++      ? `${process.env.PREFIX}/bin/ffmpeg`
++      : findExecutablePath(ffmpeg.dir, "ffmpeg");
+     this._executables.push({
+       name: "ffmpeg",
+       browserName: void 0,

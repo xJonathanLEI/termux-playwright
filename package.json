@@ -1,0 +1,27 @@
+{
+  "name": "termux-playwright",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "node node_modules/@biomejs/biome/bin/biome check . --write",
+    "test": "playwright test --config tests/playwright.config.ts",
+    "typecheck": "tsc --noEmit --project tests/tsconfig.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.13",
+    "@playwright/test": "1.59.1",
+    "@types/node": "^25.5.0",
+    "typescript": "^6.0.2"
+  },
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@biomejs/biome@2.4.13": "patches/@biomejs__biome@2.4.13.patch",
+      "playwright-core@1.59.1": "patches/playwright-core@1.59.1.patch"
+    }
+  }
+}
